@@ -4,6 +4,8 @@ __pycache__/
 .pytest_cache/
 .cache/
 qvac/node_modules/
+qvac.config.json
+qvac-server.log
 .DS_Store
 *.gguf
 .env

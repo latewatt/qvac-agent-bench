@@ -6,30 +6,44 @@
 
 **Agent-readiness checks for [QVAC](https://qvac.tether.io), Tether's local AI stack.** Which local models can a coding agent actually rely on for tool calls, and does the SDK still install cleanly for a new user?
 
-QVAC's own docs say reliable local tool use "generally needs >= 14B parameters", recommend `qwen3.5-9b` as the default agent model, and call `qwen3.5-0.8b` a connectivity check. There are no published per-model numbers behind that guidance, and the SDK ships every week or two with breaking changes. This repo measures both, reproducibly, against a real `qvac serve`.
+QVAC's own docs say reliable local tool use "generally needs >= 14B parameters", recommend `qwen3.5-9b` as the default agent model, and call `qwen3.5-0.8b` a connectivity check. This bench tests that guidance against a real `qvac serve` and checks fresh installs across SDK releases.
+
+## Results at a glance
+
+First tool-call matrix on a 16 GB Apple Silicon Mac, using QVAC CLI 0.18.0 and SDK 0.23.0. Each tested model received the same 22 cases once with greedy sampling and thinking off.
+
+| Model | Passed / 22 | `dropped_call` cases |
+|---|---:|---:|
+| `qwen3.5-0.8b` | 18/22 | 0 |
+| `qwen3.5-2b` | 20/22 | 0 |
+| `qwen3.5-4b` | 22/22 | 0 |
+| `qwen3.5-9b` | Skipped for disk space | — |
+
+All three tested models loaded successfully. The server logged zero dropped calls across 66 requests. The smaller models downloaded on their first request. The 4B run used a local GGUF verified against the catalog SHA-256. At the 9B disk check, 0.91 GiB was free and the weights required 5.68 GB. [Full results](RESULTS.md) · [Per-case outputs](results/toolcalls/)
 
 ## What it checks
 
 | Check | What it does | Status |
 |---|---|---|
 | **SDK fresh-install smoke** | Installs `@qvac/sdk` from npm and `tetherto-qvac-sdk` from PyPI into empty environments, starts the real worker, and round-trips a heartbeat from both clients. No model needed. | Working, results below |
-| **Tool-call conformance** | 22 cases across 8 categories sent to `qvac serve --openai`, scored against JSON Schema and expected calls, including calls the server silently drops. | Suite and scorer done; model runs in progress |
+| **Tool-call conformance** | 22 cases across 8 categories sent to `qvac serve --openai`, scored against JSON Schema and expected calls, including calls the server silently drops. | Three models measured on macOS arm64 |
 | **Coding tasks** | Runs the [small-model-harness](https://github.com/latewatt/small-model-harness) `mini-v1` suite (10 sandboxed tasks with hidden verifiers) through `qvac serve`. | Wired up via `make coding` |
 
-## First finding: Python SDK fresh installs before 0.23.0 are broken
+## Python SDK fresh-install results
 
-The 0.23.0 release notes say a fresh install of the 0.22.0 Python SDK fails because `bare-rpc` 0.1.0 (2026-10-28) removed an argument the client uses. The smoke test shows the same failure in **every earlier Python version tested**, not just 0.22.0: on a fresh install, pip resolves `bare-rpc` 0.2.0 for all of them.
+The JS and Python heartbeat outcomes were the same on Linux x86_64 on 8 November 2026 and macOS arm64 on 20 November 2026 UTC. The two right-hand columns show which Python `bare-rpc` release pip installed on each date.
 
-
-| SDK version | JS client | Python client | bare-rpc resolved | Python error |
+| SDK version | JS heartbeat | Python heartbeat | `bare-rpc` on Linux | `bare-rpc` on macOS |
 |---|---|---|---|---|
-| 0.20.1 | PASS | FAIL | 0.2.0 | `TypeError: RPC.__init__() got an unexpected keyword argument 'send'` |
-| 0.21.0 | PASS | FAIL | 0.2.0 | same |
-| 0.21.1 | PASS | FAIL | 0.2.0 | same |
-| 0.22.0 | PASS | FAIL | 0.2.0 | same |
-| 0.23.0 | PASS | PASS | 0.0.1 | |
+| 0.20.1 | PASS | FAIL | 0.2.0 | 0.3.0 |
+| 0.21.0 | PASS | FAIL | 0.2.0 | 0.3.0 |
+| 0.21.1 | PASS | FAIL | 0.2.0 | 0.3.0 |
+| 0.22.0 | PASS | FAIL | 0.2.0 | 0.3.0 |
+| 0.23.0 | PASS | PASS | 0.0.1 | 0.0.1 |
 
-Linux x86_64, Node 22, Python 3.13, checked 2026-11-08. Raw output is in [`results/sdk-smoke/`](results/sdk-smoke/). Anyone pinned to a pre-0.23.0 Python SDK needs `pip install "bare-rpc<0.1"` until they upgrade. The weekly [`sdk-smoke`](.github/workflows/sdk-smoke.yml) workflow is meant to catch this kind of break the week it happens.
+All four older Python SDKs installed successfully, then failed on connect with `TypeError: RPC.__init__() got an unexpected keyword argument 'send'`. The 0.3.0 dependency shipped on 10 November, between the two runs. SDK 0.23.0 pins `bare-rpc<0.1`, which upstream also documents as a workaround for pinned 0.22.0 installs. [SDK release notes](https://github.com/tetherto/qvac/releases/tag/sdk-v0.23.0) · [PyPI release](https://pypi.org/project/bare-rpc/0.3.0/)
+
+The first macOS 0.21.1 npm install ran out of disk space before either heartbeat. The row uses a fresh retry. The macOS JSON includes both attempts, and the weekly workflow repeats the fresh-install check. [Raw smoke results](results/sdk-smoke/) · [Smoke workflow](.github/workflows/sdk-smoke.yml)
 
 ## Quickstart
 

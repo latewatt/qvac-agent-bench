@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "host": "darwin-arm64",
+    "suite": "toolcalls-v1",
+    "cases": 22,
+    "started": "2026-11-20T2150Z",
+    "max_tokens": 512,
+    "base_url": "managed",
+    "qvac_cli": "0.18.0",
+    "models": {
+      "qwen3.5-0.8b": {
+        "model": "QWEN3_5_0_8B_MULTIMODAL_Q4_K_M",
+        "note": "QVAC docs: connectivity checks only"
+      }
+    }
+  },
+  "models": {
+    "qwen3.5-0.8b": {
+      "cases": 22,
+      "passed": 18,
+      "by_category": {
+        "single": {
+          "pass": 4,
+          "total": 4
+        },
+        "selection": {
+          "pass": 1,
+          "total": 3
+        },
+        "args": {
+          "pass": 4,
+          "total": 5
+        },
+        "no_tool": {
+          "pass": 3,
+          "total": 3
+        },
+        "parallel": {
+          "pass": 2,
+          "total": 2
+        },
+        "forced": {
+          "pass": 2,
+          "total": 2
+        },
+        "multi_turn": {
+          "pass": 2,
+          "total": 2
+        },
+        "deferred": {
+          "pass": 0,
+          "total": 1
+        }
+      },
+      "outcomes": {
+        "pass": 18,
+        "wrong_args": 1,
+        "no_call": 1,
+        "wrong_tool": 2
+      },
+      "median_latency_s": 1.015,
+      "completion_tokens": 1429,
+      "dropped_tool_calls": 0
+    }
+  }
+}

@@ -16,6 +16,52 @@ Node `v22.23.4`, Python `3.13.18`.
 | 0.22.0 | PASS | FAIL | 0.2.0 | TypeError: RPC.__init__() got an unexpected keyword argument 'send' |
 | 0.23.0 | PASS | PASS | 0.0.1 |  |
 
+### 2026-11-20-darwin-arm64
+
+Node `v25.1.0`, Python `3.12.12`.
+
+| SDK version | JS client | Python client | bare-rpc resolved | Python error |
+|---|---|---|---|---|
+| 0.20.1 | PASS | FAIL | 0.3.0 | TypeError: RPC.__init__() got an unexpected keyword argument 'send' |
+| 0.21.0 | PASS | FAIL | 0.3.0 | TypeError: RPC.__init__() got an unexpected keyword argument 'send' |
+| 0.21.1 | PASS | FAIL | 0.3.0 | TypeError: RPC.__init__() got an unexpected keyword argument 'send' |
+| 0.22.0 | PASS | FAIL | 0.3.0 | TypeError: RPC.__init__() got an unexpected keyword argument 'send' |
+| 0.23.0 | PASS | PASS | 0.0.1 |  |
+
 ## Tool-call conformance
 
-No model runs recorded yet. Run `make toolcalls` on a machine with the models.
+### 2026-11-20T2150Z-darwin-arm64
+
+Host `darwin-arm64`, QVAC CLI `0.18.0`, suite `toolcalls-v1` (22 cases), greedy sampling, thinking off.
+
+| Model | Passed | single | selection | args | no_tool | parallel | forced | multi_turn | deferred | Median latency (s) | Dropped calls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `qwen3.5-0.8b` | **18/22** | 4/4 | 1/3 | 4/5 | 3/3 | 2/2 | 2/2 | 2/2 | 0/1 | 1.015 | 0 |
+
+Failure outcomes:
+
+- `qwen3.5-0.8b`: no_call ×1, wrong_args ×1, wrong_tool ×2
+
+### 2026-11-20T2152Z-darwin-arm64
+
+Host `darwin-arm64`, QVAC CLI `0.18.0`, suite `toolcalls-v1` (22 cases), greedy sampling, thinking off.
+
+| Model | Passed | single | selection | args | no_tool | parallel | forced | multi_turn | deferred | Median latency (s) | Dropped calls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `qwen3.5-2b` | **20/22** | 4/4 | 3/3 | 4/5 | 3/3 | 2/2 | 2/2 | 2/2 | 0/1 | 1.601 | 0 |
+
+Failure outcomes:
+
+- `qwen3.5-2b`: wrong_tool ×2
+
+### 2026-11-20T2158Z-darwin-arm64
+
+Host `darwin-arm64`, QVAC CLI `0.18.0`, suite `toolcalls-v1` (22 cases), greedy sampling, thinking off.
+
+| Model | Passed | single | selection | args | no_tool | parallel | forced | multi_turn | deferred | Median latency (s) | Dropped calls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `qwen3.5-4b` | **22/22** | 4/4 | 3/3 | 5/5 | 3/3 | 2/2 | 2/2 | 2/2 | 1/1 | 4.082 | 0 |
+
+Failure outcomes:
+
+- `qwen3.5-4b`: none

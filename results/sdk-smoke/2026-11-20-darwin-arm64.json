@@ -1,0 +1,104 @@
+{
+  "checked_at": "2026-11-20T2200Z",
+  "host": "darwin-arm64",
+  "python": "3.12.12",
+  "node": "v25.1.0",
+  "results": [
+    {
+      "version": "0.20.1",
+      "js": {
+        "ok": true,
+        "reply": "heartbeat",
+        "run_s": 21.2,
+        "install_s": 84.9
+      },
+      "python": {
+        "ok": false,
+        "error": "TypeError: RPC.__init__() got an unexpected keyword argument 'send'",
+        "install_s": 6.2,
+        "run_s": 1.0,
+        "bare_rpc": "0.3.0"
+      }
+    },
+    {
+      "version": "0.21.0",
+      "js": {
+        "ok": true,
+        "reply": "heartbeat",
+        "run_s": 13.4,
+        "install_s": 65.7
+      },
+      "python": {
+        "ok": false,
+        "error": "TypeError: RPC.__init__() got an unexpected keyword argument 'send'",
+        "install_s": 3.5,
+        "run_s": 1.0,
+        "bare_rpc": "0.3.0"
+      }
+    },
+    {
+      "version": "0.21.1",
+      "js": {
+        "ok": true,
+        "reply": "heartbeat",
+        "run_s": 16.7,
+        "install_s": 63.1
+      },
+      "python": {
+        "ok": false,
+        "error": "TypeError: RPC.__init__() got an unexpected keyword argument 'send'",
+        "install_s": 4.8,
+        "run_s": 1.0,
+        "bare_rpc": "0.3.0"
+      },
+      "retry_run_started": "2026-11-20T2209Z",
+      "prior_attempts": [
+        {
+          "run_started": "2026-11-20T2200Z",
+          "status": "setup_failure",
+          "js": {
+            "ok": false,
+            "error": "OR ENOSPC: no space left on device, open '<sdk-install>/node_modules/@qvac/sdk/bare-imports.json'\nnpm notice\nnpm notice New minor version of npm available! 11.6.2 -> 11.21.3\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v11.21.3\nnpm notice To update run: npm install -g npm@11.21.3\nnpm notice\nnpm error A complete log of this run can be found in: <npm-cache>/_logs/2026-11-20T22_04_22_097Z-debug-0.log",
+            "install_s": 47.4
+          },
+          "python": {
+            "ok": false,
+            "error": "skipped: JS worker install failed"
+          }
+        }
+      ]
+    },
+    {
+      "version": "0.22.0",
+      "js": {
+        "ok": true,
+        "reply": "heartbeat",
+        "run_s": 19.5,
+        "install_s": 122.8
+      },
+      "python": {
+        "ok": false,
+        "error": "TypeError: RPC.__init__() got an unexpected keyword argument 'send'",
+        "install_s": 2.5,
+        "run_s": 1.1,
+        "bare_rpc": "0.3.0"
+      }
+    },
+    {
+      "version": "0.23.0",
+      "js": {
+        "ok": true,
+        "reply": "heartbeat",
+        "run_s": 16.6,
+        "install_s": 69.2
+      },
+      "python": {
+        "ok": true,
+        "reply": "heartbeat",
+        "install_s": 3.4,
+        "run_s": 3.0,
+        "bare_rpc": "0.0.1"
+      }
+    }
+  ]
+}
