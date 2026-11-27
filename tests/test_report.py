@@ -21,3 +21,20 @@ def test_report_renders_saved_results(tmp_path):
     assert "| `qwen3.5-4b` | **1/2** | 1/2 |" in text
     assert "no_call ×1" in text
     assert "| 0.22.0 | PASS | FAIL | 0.2.0 |" in text
+
+
+def test_report_distinguishes_install_failure_from_heartbeat(tmp_path):
+    smoke = tmp_path / "sdk-smoke"
+    smoke.mkdir()
+    (smoke / "run.json").write_text(json.dumps({
+        "node": "v25", "python": "3.12", "results": [{
+            "version": "0.25.0", "js": {"ok": True},
+            "python": {"ok": False, "stage": "install", "error": "Available versions ...\nNo matching distribution"},
+        }, {
+            "version": "0.24.1", "js": {"ok": False, "install_s": 1.0, "error": "worker missing"},
+            "python": {"ok": False, "error": "skipped: JS worker install failed"},
+        }],
+    }))
+    text = report.render(tmp_path)
+    assert "| 0.25.0 | PASS | INSTALL FAIL | – | No matching distribution |" in text
+    assert "| 0.24.1 | SETUP FAIL | SKIPPED | – | worker missing<br>skipped: JS worker install failed |" in text

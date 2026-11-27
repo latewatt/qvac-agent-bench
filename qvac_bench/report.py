@@ -36,6 +36,21 @@ def _toolcall_section(results: Path) -> list[str]:
     return lines
 
 
+def _smoke_cell(client: dict) -> tuple[str, str]:
+    if client.get("ok"):
+        return "PASS", ""
+    err = client.get("error") or ""
+    status = "FAIL"
+    if client.get("stage") == "install":
+        status = "INSTALL FAIL"
+        err = err.strip().rsplit("\n", 1)[-1]
+    elif err.startswith("skipped:"):
+        status = "SKIPPED"
+    elif "install_s" in client and "run_s" not in client:
+        status = "SETUP FAIL"
+    return status, err.replace("|", "\\|").replace("\n", " ")[:120]
+
+
 def _smoke_section(results: Path) -> list[str]:
     files = sorted((results / "sdk-smoke").glob("*.json"))
     lines = ["## SDK fresh-install smoke tests", ""]
@@ -44,13 +59,14 @@ def _smoke_section(results: Path) -> list[str]:
     for path in files:
         data = json.loads(path.read_text())
         lines += [f"### {path.stem}", "", f"Node `{data['node']}`, Python `{data['python']}`.", "",
-                  "| SDK version | JS client | Python client | bare-rpc resolved | Python error |",
+                  "| SDK version | JS client | Python client | bare-rpc resolved | Error |",
                   "|---|---|---|---|---|"]
         for r in data["results"]:
-            js, py = r["js"], r["python"]
-            err = (py.get("error") or "").replace("|", "\\|")[:120]
-            lines.append(f"| {r['version']} | {'PASS' if js.get('ok') else 'FAIL'} | "
-                         f"{'PASS' if py.get('ok') else 'FAIL'} | {py.get('bare_rpc', '–')} | {err} |")
+            js_status, js_error = _smoke_cell(r["js"])
+            py_status, py_error = _smoke_cell(r["python"])
+            errors = "<br>".join(e for e in (js_error, py_error) if e)
+            lines.append(f"| {r['version']} | {js_status} | {py_status} | "
+                         f"{r['python'].get('bare_rpc', '–')} | {errors} |")
         lines.append("")
     return lines
 

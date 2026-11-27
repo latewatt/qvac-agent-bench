@@ -10,28 +10,28 @@ QVAC's own docs say reliable local tool use "generally needs >= 14B parameters",
 
 ## Results at a glance
 
-First tool-call matrix on a 16 GB Apple Silicon Mac, using QVAC CLI 0.18.0 and SDK 0.23.0. Each tested model received the same 22 cases once with greedy sampling and thinking off.
+Four Qwen3.5 models ran on a 16 GB Apple Silicon Mac using QVAC CLI 0.18.0 and SDK 0.23.0. Each received the same 22 cases once with greedy sampling and thinking off.
 
-| Model | Passed / 22 | `dropped_call` cases |
-|---|---:|---:|
-| `qwen3.5-0.8b` | 18/22 | 0 |
-| `qwen3.5-2b` | 20/22 | 0 |
-| `qwen3.5-4b` | 22/22 | 0 |
-| `qwen3.5-9b` | Skipped for disk space | — |
+| Model | Passed / 22 | Median request (s) | Dropped calls |
+|---|---:|---:|---:|
+| `qwen3.5-0.8b` | 18/22 | 1.015 | 0 |
+| `qwen3.5-2b` | 20/22 | 1.601 | 0 |
+| `qwen3.5-4b` | 22/22 | 4.082 | 0 |
+| `qwen3.5-9b` | 22/22 | 6.409 | 0 |
 
-All three tested models loaded successfully. The server logged zero dropped calls across 66 requests. The smaller models downloaded on their first request. The 4B run used a local GGUF verified against the catalog SHA-256. At the 9B disk check, 0.91 GiB was free and the weights required 5.68 GB. [Full results](RESULTS.md) · [Per-case outputs](results/toolcalls/)
+The server logged zero dropped calls across 88 requests. The first three models ran on 20 November 2026 UTC and 9B ran on 27 November. The smaller models downloaded on their first request. The 4B and 9B runs used local GGUFs verified against the catalog SHA-256. [Full results](RESULTS.md) · [Per-case outputs](results/toolcalls/)
 
 ## What it checks
 
 | Check | What it does | Status |
 |---|---|---|
 | **SDK fresh-install smoke** | Installs `@qvac/sdk` from npm and `tetherto-qvac-sdk` from PyPI into empty environments, starts the real worker, and round-trips a heartbeat from both clients. No model needed. | Working, results below |
-| **Tool-call conformance** | 22 cases across 8 categories sent to `qvac serve --openai`, scored against JSON Schema and expected calls, including calls the server silently drops. | Three models measured on macOS arm64 |
+| **Tool-call conformance** | 22 cases across 8 categories sent to `qvac serve --openai`, scored against JSON Schema and expected calls, including calls the server silently drops. | Four models measured on macOS arm64 |
 | **Coding tasks** | Runs the [small-model-harness](https://github.com/latewatt/small-model-harness) `mini-v1` suite (10 sandboxed tasks with hidden verifiers) through `qvac serve`. | Wired up via `make coding` |
 
 ## Python SDK fresh-install results
 
-The JS and Python heartbeat outcomes were the same on Linux x86_64 on 8 November 2026 and macOS arm64 on 20 November 2026 UTC. The two right-hand columns show which Python `bare-rpc` release pip installed on each date.
+The first five SDK releases had the same heartbeat outcomes on Linux x86_64 on 8 November 2026 and macOS arm64 on 20 November 2026 UTC. The two right-hand columns show which Python `bare-rpc` release pip installed on each date.
 
 | SDK version | JS heartbeat | Python heartbeat | `bare-rpc` on Linux | `bare-rpc` on macOS |
 |---|---|---|---|---|
@@ -45,6 +45,17 @@ All four older Python SDKs installed successfully, then failed on connect with `
 
 The first macOS 0.21.1 npm install ran out of disk space before either heartbeat. The row uses a fresh retry. The macOS JSON includes both attempts, and the weekly workflow repeats the fresh-install check. [Raw smoke results](results/sdk-smoke/) · [Smoke workflow](.github/workflows/sdk-smoke.yml)
 
+On 27 November 2026 UTC, npm tagged 0.25.0 as `latest`. Four releases had shipped since 0.23.0. Each was checked on macOS arm64.
+
+| SDK version | JS heartbeat | Python heartbeat | Fresh-install detail |
+|---|---|---|---|
+| 0.24.0 | PASS | PASS | Python resolved `bare-rpc` 0.3.0 |
+| 0.24.1 | No worker | Skipped | npm installed the package, but it lacked the worker entry |
+| 0.24.2 | PASS | PASS | Python resolved `bare-rpc` 0.3.0 |
+| 0.25.0 | PASS | Install failed | pip found no matching Python release on the test date |
+
+The initial harness checked for the legacy Bare runtime and stopped before either heartbeat. The table uses fresh installs with support for the new `bare-sidecar` runtime. The JSON preserves both attempts. Upstream confirmed the missing build files in 0.24.1. [Raw macOS results](results/sdk-smoke/2026-11-27-darwin-arm64.json) · [0.24.2 release notes](https://github.com/tetherto/qvac/releases/tag/sdk-v0.24.2)
+
 ## Quickstart
 
 Needs Python 3.11+ and Node 22+.
@@ -54,6 +65,7 @@ make setup          # Python venv with the bench installed
 make test           # offline tests: scorer, suite, config, server lifecycle, report
 
 make smoke          # SDK fresh-install checks for 0.20.1 … 0.23.0 (~3 GB of npm installs per version, cleaned up after)
+make smoke VERSIONS=0.24.0,0.24.1,0.24.2,0.25.0
 
 make install-qvac   # pinned @qvac/cli 0.18.0 + @qvac/sdk 0.23.0 into qvac/node_modules
 make toolcalls MODELS=qwen3.5-0.8b,qwen3.5-4b,qwen3.5-9b

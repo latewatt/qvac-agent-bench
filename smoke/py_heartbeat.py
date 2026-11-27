@@ -1,6 +1,7 @@
 """Connect the Python SDK to a real QVAC worker and round-trip a heartbeat.
 
-No model is loaded or downloaded. Needs QVAC_WORKER_PATH and QVAC_BARE_PATH.
+No model is loaded or downloaded. The harness supplies the matching worker
+and, for SDKs before 0.24, the Bare runtime path.
 Prints one JSON line and exits non-zero on failure.
 """
 import asyncio

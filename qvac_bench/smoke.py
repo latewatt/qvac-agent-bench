@@ -54,13 +54,19 @@ def install_js(version: str, workdir: Path) -> dict:
     proc, secs = _run(["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund", f"@qvac/sdk@{version}"], cwd=js)
     if proc.returncode:
         return {"ok": False, "error": proc.stderr.strip()[-500:], "install_s": secs}
-    bare = find_bare(js / "node_modules")
     worker = js / "node_modules/@qvac/sdk/dist/src/worker/index.js"
-    if not bare or not worker.exists():
-        return {"ok": False, "error": "worker or bare runtime missing after install", "install_s": secs}
-    # --ignore-scripts skips the step that marks the runtime executable.
-    bare.chmod(bare.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    return {"ok": True, "dir": js, "bare": bare, "worker": worker, "install_s": secs}
+    if not worker.is_file():
+        return {"ok": False, "error": "worker missing after install", "install_s": secs}
+    worker_env = {"QVAC_WORKER_PATH": str(worker.resolve())}
+    # The bare-stow worker (0.24+) uses the Python client's own bare-sidecar runtime.
+    if not worker.with_name("unbundled-shim.js").is_file():
+        bare = find_bare(js / "node_modules")
+        if not bare:
+            return {"ok": False, "error": "bare runtime missing after install", "install_s": secs}
+        # Legacy npm installs with --ignore-scripts need this executable bit.
+        bare.chmod(bare.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        worker_env["QVAC_BARE_PATH"] = str(bare.resolve())
+    return {"ok": True, "dir": js, "worker_env": worker_env, "install_s": secs}
 
 
 def check_js(js: dict) -> dict:
@@ -78,10 +84,13 @@ def check_python(version: str, js: dict, workdir: Path) -> dict:
     proc, secs = _run([str(python), "-m", "pip", "install", "-q", "--disable-pip-version-check",
                        f"tetherto-qvac-sdk=={version}"])
     if proc.returncode:
-        return {"ok": False, "error": proc.stderr.strip()[-500:], "install_s": secs}
+        return {"ok": False, "stage": "install", "error": proc.stderr.strip()[-500:], "install_s": secs}
     freeze, _ = _run([str(python), "-m", "pip", "freeze"])
     resolved = {line.split("==")[0]: line.split("==")[1] for line in freeze.stdout.splitlines() if "==" in line}
-    env = {**os.environ, "QVAC_WORKER_PATH": str(js["worker"]), "QVAC_BARE_PATH": str(js["bare"])}
+    env = os.environ.copy()
+    env.pop("QVAC_BARE_PATH", None)
+    env.pop("QVAC_SDK_DIR", None)
+    env.update(js["worker_env"])
     proc, run_s = _run([str(python), str(SMOKE / "py_heartbeat.py")], env=env, timeout=120)
     return {**_last_json(proc.stdout or proc.stderr), "install_s": secs, "run_s": run_s,
             "bare_rpc": resolved.get("bare-rpc", "?")}
