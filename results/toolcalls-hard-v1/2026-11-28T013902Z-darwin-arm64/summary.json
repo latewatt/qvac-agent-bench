@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "host": "darwin-arm64",
+    "suite": "toolcalls-hard-v1",
+    "cases": 11,
+    "started": "2026-11-28T013902Z",
+    "max_tokens": 512,
+    "base_url": "managed",
+    "qvac_cli": "0.18.0",
+    "models": {
+      "qwen3.5-9b": {
+        "model": "QWEN3_5_9B_MULTIMODAL_Q4_K_M",
+        "note": "QVAC docs: recommended local agent default"
+      }
+    },
+    "model_configs": {
+      "qwen3.5-9b": {
+        "ctx_size": 8192,
+        "tools": true,
+        "temp": 0,
+        "predict": 1024,
+        "reasoning_budget": 0
+      }
+    }
+  },
+  "models": {
+    "qwen3.5-9b": {
+      "cases": 11,
+      "passed": 10,
+      "by_category": {
+        "chain": {
+          "pass": 3,
+          "total": 3
+        },
+        "selection": {
+          "pass": 2,
+          "total": 2
+        },
+        "nested": {
+          "pass": 2,
+          "total": 2
+        },
+        "context": {
+          "pass": 2,
+          "total": 2
+        },
+        "parallel": {
+          "pass": 1,
+          "total": 1
+        },
+        "clarify": {
+          "pass": 0,
+          "total": 1
+        }
+      },
+      "outcomes": {
+        "pass": 10,
+        "wrong_answer": 1
+      },
+      "median_latency_s": 7.843,
+      "completion_tokens": 772,
+      "dropped_tool_calls": 0
+    }
+  }
+}

@@ -12,6 +12,15 @@
         "model": "QWEN3_5_0_8B_MULTIMODAL_Q4_K_M",
         "note": "QVAC docs: connectivity checks only"
       }
+    },
+    "model_configs": {
+      "qwen3.5-0.8b": {
+        "ctx_size": 8192,
+        "tools": true,
+        "temp": 0,
+        "predict": 1024,
+        "reasoning_budget": 0
+      }
     }
   },
   "models": {

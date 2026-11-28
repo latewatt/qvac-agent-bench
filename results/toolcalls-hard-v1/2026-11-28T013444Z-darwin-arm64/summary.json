@@ -11,6 +11,15 @@
       "qwen3.5-2b": {
         "model": "QWEN3_5_2B_MULTIMODAL_Q4_K_M"
       }
+    },
+    "model_configs": {
+      "qwen3.5-2b": {
+        "ctx_size": 8192,
+        "tools": true,
+        "temp": 0,
+        "predict": 1024,
+        "reasoning_budget": 0
+      }
     }
   },
   "models": {
