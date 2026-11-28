@@ -88,3 +88,55 @@ Host `darwin-arm64`, QVAC CLI `0.18.0`, suite `toolcalls-v1` (22 cases), greedy 
 Failure outcomes:
 
 - `qwen3.5-9b`: none
+
+## Hard tool-call conformance
+
+A chain passes only if every turn passes. Its latency sums the requests attempted, including the first request that loads the model.
+
+### 2026-11-28T013403Z-darwin-arm64
+
+Host `darwin-arm64`, QVAC CLI `0.18.0`, suite `toolcalls-hard-v1` (11 cases), greedy sampling, thinking off.
+
+| Model | Passed | chain | selection | nested | context | parallel | clarify | Median latency (s) | Dropped calls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `qwen3.5-0.8b` | **1/11** | 0/3 | 0/2 | 1/2 | 0/2 | 0/1 | 0/1 | 1.572 | 0 |
+
+Failure outcomes:
+
+- `qwen3.5-0.8b`: missing_calls ×1, no_call ×2, wrong_answer ×1, wrong_args ×3, wrong_tool ×3
+
+### 2026-11-28T013444Z-darwin-arm64
+
+Host `darwin-arm64`, QVAC CLI `0.18.0`, suite `toolcalls-hard-v1` (11 cases), greedy sampling, thinking off.
+
+| Model | Passed | chain | selection | nested | context | parallel | clarify | Median latency (s) | Dropped calls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `qwen3.5-2b` | **5/11** | 1/3 | 0/2 | 2/2 | 1/2 | 1/1 | 0/1 | 2.305 | 0 |
+
+Failure outcomes:
+
+- `qwen3.5-2b`: extra_calls ×1, wrong_answer ×1, wrong_args ×1, wrong_tool ×3
+
+### 2026-11-28T013727Z-darwin-arm64
+
+Host `darwin-arm64`, QVAC CLI `0.18.0`, suite `toolcalls-hard-v1` (11 cases), greedy sampling, thinking off.
+
+| Model | Passed | chain | selection | nested | context | parallel | clarify | Median latency (s) | Dropped calls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `qwen3.5-4b` | **10/11** | 3/3 | 2/2 | 2/2 | 2/2 | 1/1 | 0/1 | 4.694 | 0 |
+
+Failure outcomes:
+
+- `qwen3.5-4b`: wrong_answer ×1
+
+### 2026-11-28T013902Z-darwin-arm64
+
+Host `darwin-arm64`, QVAC CLI `0.18.0`, suite `toolcalls-hard-v1` (11 cases), greedy sampling, thinking off.
+
+| Model | Passed | chain | selection | nested | context | parallel | clarify | Median latency (s) | Dropped calls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `qwen3.5-9b` | **10/11** | 3/3 | 2/2 | 2/2 | 2/2 | 1/1 | 0/1 | 7.843 | 0 |
+
+Failure outcomes:
+
+- `qwen3.5-9b`: wrong_answer ×1

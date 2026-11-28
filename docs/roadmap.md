@@ -7,14 +7,14 @@ The goal is a public, reproducible answer to "which QVAC models can a local agen
 - [x] SDK fresh-install smoke test for the JS and Python clients, with a weekly CI run
 - [x] `qvac serve` lifecycle, config generation and catalog checks
 - [x] Tool-call conformance suite v1 (22 cases, 8 categories) and scorer, including dropped-call detection
-- [ ] First model matrix: `qwen3.5` 0.8B / 2B / 4B / 9B on a 16 GB Apple Silicon laptop
+- [x] Four-model matrix for the 22-case baseline and the 11-case hard suite on 16 GB Apple Silicon
 - [ ] `mini-v1` coding tasks through `qvac serve` for the same models
 
 ## Milestone 1: install and tool-call baseline
 
 - Smoke tests across the last three SDK releases on macOS and Linux, in CI
-- Tool-call suite grown to 50+ cases, including `tool_search` and parallel calls (on by default since 0.23.0)
-- Results for at least 4 models on Apple Silicon
+- Grow from 33 to at least 50 cases, including recovery from tool errors and changes to tool schemas
+- Run the expanded suite on at least four models on Apple Silicon
 
 ## Milestone 2: coding agents
 

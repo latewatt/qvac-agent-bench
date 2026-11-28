@@ -50,6 +50,9 @@ def cmd_toolcalls(args):
         server = QvacServer(out, models, port=args.port, ctx_size=args.ctx_size).start()
         client = ChatClient(server.base_url)
     try:
+        if server:
+            entries = json.loads(server.config_path.read_text())["serve"]["models"]
+            summary["meta"]["model_configs"] = {alias: entries[alias]["config"] for alias in models}
         for alias in models:
             print(f"[toolcalls] {alias}: first request loads the model (and downloads it if needed) ...", flush=True)
             rows = toolcalls.run_suite(client, alias, server=server, out_path=out / f"{alias}.jsonl",
@@ -104,6 +107,7 @@ def cmd_smoke(args):
 
 def cmd_report(args):
     print(f"wrote {report.write().relative_to(ROOT)}")
+    print(f"wrote {report.write_readme().relative_to(ROOT)}")
 
 
 def main(argv=None):
@@ -141,7 +145,7 @@ def main(argv=None):
     p.add_argument("--fail-on-regression", action="store_true")
     p.set_defaults(func=cmd_smoke)
 
-    p = sub.add_parser("report", help="regenerate RESULTS.md")
+    p = sub.add_parser("report", help="regenerate RESULTS.md and the README comparison table")
     p.set_defaults(func=cmd_report)
 
     args = parser.parse_args(argv)
