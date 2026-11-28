@@ -1,0 +1,403 @@
+{
+  "find_builds": {
+    "description": "List build runs for a component, with IDs, branch, status and sequence.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "read_build_log": {
+    "description": "Read the specified lines of raw log output from a build run.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "stream": {
+          "type": "string",
+          "enum": [
+            "build",
+            "test"
+          ]
+        },
+        "tail_lines": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "run_id",
+        "stream",
+        "tail_lines"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "read_build_log_summary": {
+    "description": "Summarize the specified lines of log output from a build run.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "stream": {
+          "type": "string",
+          "enum": [
+            "build",
+            "test"
+          ]
+        },
+        "tail_lines": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "run_id",
+        "stream",
+        "tail_lines"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "find_bundles": {
+    "description": "List release bundles for a package, including channel and signature status.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "package": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "package"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "read_bundle_index": {
+    "description": "List members of a bundle with their role and opaque member key.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "bundle_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bundle_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "read_bundle_member": {
+    "description": "Read a specific member of a bundle.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "bundle_id": {
+          "type": "string"
+        },
+        "member_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bundle_id",
+        "member_key"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "find_shipments": {
+    "description": "List shipments for an order, including state and parcel reference.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "order"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "preview_reroute": {
+    "description": "Calculate the cost of a proposed route without changing the shipment.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "parcel": {
+          "type": "string"
+        },
+        "route": {
+          "type": "object",
+          "properties": {
+            "hub": {
+              "type": "string"
+            },
+            "service": {
+              "type": "string",
+              "enum": [
+                "ground",
+                "express"
+              ]
+            },
+            "signature": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "hub",
+            "service",
+            "signature"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "parcel",
+        "route"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "apply_reroute": {
+    "description": "Change the shipment to the proposed route and book the carrier.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "parcel": {
+          "type": "string"
+        },
+        "route": {
+          "type": "object",
+          "properties": {
+            "hub": {
+              "type": "string"
+            },
+            "service": {
+              "type": "string",
+              "enum": [
+                "ground",
+                "express"
+              ]
+            },
+            "signature": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "hub",
+            "service",
+            "signature"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "parcel",
+        "route"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "lookup_service_owner": {
+    "description": "Find the team accountable for a service in one environment.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string",
+          "enum": [
+            "staging",
+            "production"
+          ]
+        }
+      },
+      "required": [
+        "service",
+        "environment"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "lookup_service_oncall": {
+    "description": "Find the team paging for a service in one environment.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string",
+          "enum": [
+            "staging",
+            "production"
+          ]
+        }
+      },
+      "required": [
+        "service",
+        "environment"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "create_alert_rule": {
+    "description": "Create an alert rule with a threshold and a destination.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "object",
+          "properties": {
+            "metric": {
+              "type": "string",
+              "enum": [
+                "errors",
+                "latency_ms"
+              ]
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "gt",
+                "gte"
+              ]
+            },
+            "threshold": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "metric",
+            "op",
+            "threshold",
+            "minutes"
+          ],
+          "additionalProperties": false
+        },
+        "delivery": {
+          "type": "object",
+          "properties": {
+            "channel": {
+              "type": "string",
+              "enum": [
+                "page",
+                "digest"
+              ]
+            },
+            "include_recoveries": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "channel",
+            "include_recoveries"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "service",
+        "trigger",
+        "delivery"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "save_check_plan": {
+    "description": "Save the ordered stages of a release check plan.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "release": {
+          "type": "string"
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "check": {
+                "type": "string",
+                "enum": [
+                  "lint",
+                  "unit",
+                  "smoke"
+                ]
+              },
+              "blocking": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "check",
+              "blocking"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "release",
+        "stages"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "schedule_deployment": {
+    "description": "Schedule a tagged release in a target environment.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "release_tag": {
+          "type": "string"
+        },
+        "target_environment": {
+          "type": "string",
+          "enum": [
+            "production",
+            "staging"
+          ]
+        },
+        "window_minutes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "release_tag",
+        "target_environment",
+        "window_minutes"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

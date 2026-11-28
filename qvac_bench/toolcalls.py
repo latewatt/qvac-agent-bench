@@ -1,7 +1,6 @@
 """Tool-call conformance: does the model call the right tool, with valid arguments, only when it should?
 
-Each case sends one chat request and scores the response. Outcomes, in the
-order they are checked:
+Each case scores one response or a sequence of dependent responses. Outcomes:
 
     error            HTTP or transport failure
     unknown_tool     called a tool that was not offered
@@ -63,6 +62,9 @@ def _norm(value):
 
 
 def args_match(expected: dict, actual: dict) -> bool:
+    if "exact_args" in expected:
+        # Schema validation has already checked types. List order and string case matter.
+        return actual == expected["exact_args"]
     for key, want in expected.get("args", {}).items():
         if key not in actual or _norm(actual[key]) != _norm(want):
             return False
@@ -77,12 +79,16 @@ def parse_calls(tool_calls: list, tools: dict, offered: set):
     """Return (parsed calls, first problem) where a problem is (outcome, detail)."""
     parsed = []
     for raw in tool_calls:
-        function = raw.get("function") or {}
+        if not isinstance(raw, dict) or not isinstance(raw.get("function"), dict):
+            return parsed, ("invalid_args", "malformed tool call")
+        function = raw["function"]
         name = function.get("name", "")
-        if name not in offered:
+        if not isinstance(name, str) or name not in offered:
             return parsed, ("unknown_tool", f"called {name!r}")
         try:
-            args = json.loads(function.get("arguments") or "{}")
+            args = json.loads(function.get("arguments", "{}"))
+        except TypeError:
+            return parsed, ("invalid_args", f"{name}: arguments are not a JSON string")
         except json.JSONDecodeError as exc:
             return parsed, ("invalid_args", f"{name}: arguments are not JSON ({exc.msg})")
         if not isinstance(args, dict):
@@ -94,10 +100,13 @@ def parse_calls(tool_calls: list, tools: dict, offered: set):
     return parsed, None
 
 
-def score(case: dict, result, tools: dict, tool_errors: int = 0) -> tuple[str, str]:
+def score(case: dict, result, tools: dict, tool_errors: int = 0, *, expect=None) -> tuple[str, str]:
     if not result.ok:
         return "error", f"HTTP {result.status}: {result.error[:300]}"
-    expect = case["expect"]
+    if expect is None:
+        expect = case["expect"]
+    if tool_errors and "steps" in case:
+        return "dropped_call", f"server dropped {tool_errors} unparseable tool call(s)"
     parsed, problem = parse_calls(result.tool_calls, tools, set(case["tools"]))
     if problem:
         return problem
@@ -105,6 +114,8 @@ def score(case: dict, result, tools: dict, tool_errors: int = 0) -> tuple[str, s
     if expect["type"] == "no_call":
         if parsed:
             return "unexpected_call", f"called {[c['name'] for c in parsed]}"
+        if "answer_equals" in expect and _norm(content) != _norm(expect["answer_equals"]):
+            return "wrong_answer", f"got {content[:120]!r}"
         missing = [s for s in expect.get("answer_contains", []) if s.casefold() not in content.casefold()]
         if missing:
             return "wrong_answer", f"answer lacks {missing}"
@@ -132,6 +143,46 @@ def score(case: dict, result, tools: dict, tool_errors: int = 0) -> tuple[str, s
     return "pass", ""
 
 
+def _run_case(client, model, case, tools, server, max_tokens):
+    messages = list(case["messages"])
+    steps = case["steps"] if "steps" in case else [case]
+    offered = request_tools(case, tools)
+    turns = []
+    elapsed = 0.0
+    completion_tokens = 0
+    total_dropped = 0
+    for number, step in enumerate(steps, start=1):
+        offset = server.log_size() if server else 0
+        result = client.chat(model, messages, tools=offered,
+                             tool_choice=case.get("tool_choice"),
+                             parallel_tool_calls=case.get("parallel_tool_calls"),
+                             max_tokens=max_tokens)
+        dropped = count_tool_errors(server.log_since(offset)) if server else 0
+        outcome, detail = score(case, result, tools, dropped, expect=step["expect"])
+        if outcome == "pass" and number < len(steps) and not result.tool_calls[0].get("id"):
+            outcome, detail = "error", "missing tool call ID for continuation"
+        elapsed += result.latency_s
+        total_dropped += dropped
+        completion_tokens += result.usage.get("completion_tokens", 0)
+        if "steps" in case:
+            turns.append({"step": number, "status": result.status, "response": result.response, "error": result.error,
+                          "outcome": outcome, "detail": detail, "latency_s": round(result.latency_s, 3),
+                          "dropped_tool_calls": dropped})
+        if outcome != "pass" or number == len(steps):
+            break
+        # A nonterminal step has exactly one expected call and a fixed tool result.
+        messages.extend([result.message, {"role": "tool", "tool_call_id": result.tool_calls[0]["id"],
+                                          "content": json.dumps(step["result"])}])
+    row = {"model": model, "case": case["id"], "category": case["category"], "outcome": outcome,
+           "detail": detail, "latency_s": round(elapsed, 3), "dropped_tool_calls": total_dropped}
+    if turns:
+        row.update(turns=turns, usage={"completion_tokens": completion_tokens})
+    else:
+        row.update(finish_reason=result.finish_reason, usage=result.usage, tool_calls=result.tool_calls,
+                   content=(result.message.get("content") or "")[:500])
+    return row
+
+
 def run_suite(client, model: str, *, server=None, suite_dir: Path = SUITE, out_path: Path | None = None,
               max_tokens: int = 512, only: set | None = None):
     tools, cases = load_suite(suite_dir)
@@ -139,17 +190,7 @@ def run_suite(client, model: str, *, server=None, suite_dir: Path = SUITE, out_p
     for case in cases:
         if only and case["id"] not in only and case["category"] not in only:
             continue
-        offset = server.log_size() if server else 0
-        result = client.chat(model, case["messages"], tools=request_tools(case, tools),
-                             tool_choice=case.get("tool_choice"),
-                             parallel_tool_calls=case.get("parallel_tool_calls"),
-                             max_tokens=max_tokens)
-        dropped = count_tool_errors(server.log_since(offset)) if server else 0
-        outcome, detail = score(case, result, tools, dropped)
-        row = {"model": model, "case": case["id"], "category": case["category"], "outcome": outcome,
-               "detail": detail, "latency_s": round(result.latency_s, 3), "finish_reason": result.finish_reason,
-               "usage": result.usage, "tool_calls": result.tool_calls,
-               "content": (result.message.get("content") or "")[:500], "dropped_tool_calls": dropped}
+        row = _run_case(client, model, case, tools, server, max_tokens)
         rows.append(row)
         if out_path:
             with open(out_path, "a") as f:

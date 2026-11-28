@@ -1,5 +1,6 @@
 PY ?= .venv/bin/python
 MODELS ?= qwen3.5-0.8b,qwen3.5-2b,qwen3.5-4b,qwen3.5-9b
+SUITE ?= toolcalls-v1
 VERSIONS ?= 0.20.1,0.21.0,0.21.1,0.22.0,0.23.0
 HARNESS ?= ../small-model-harness
 MODEL ?= qwen3.5-4b
@@ -17,7 +18,7 @@ test:                    ## offline: scoring, config, server log parsing, report
 	$(PY) -m pytest -q
 
 toolcalls:               ## start qvac serve, run the suite for each model in MODELS
-	$(PY) -m qvac_bench.cli toolcalls --models $(MODELS)
+	$(PY) -m qvac_bench.cli toolcalls --suite $(SUITE) --models $(MODELS)
 
 smoke:                   ## fresh-install each SDK version and round-trip a heartbeat
 	$(PY) -m qvac_bench.cli smoke --versions $(VERSIONS)

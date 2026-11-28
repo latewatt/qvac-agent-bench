@@ -31,13 +31,15 @@ def cli_version() -> str:
 
 def cmd_toolcalls(args):
     models = load_models(args.models)
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%MZ")
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
     host = f"{platform.system().lower()}-{platform.machine()}"
-    out = ROOT / "results" / "toolcalls" / f"{stamp}-{host}"
-    out.mkdir(parents=True, exist_ok=True)
+    suite_dir = ROOT / "suites" / args.suite
+    family = "toolcalls" if args.suite == "toolcalls-v1" else args.suite
+    out = ROOT / "results" / family / f"{stamp}-{host}"
+    out.mkdir(parents=True, exist_ok=False)
     only = set(args.only.split(",")) if args.only else None
-    _, cases = toolcalls.load_suite()
-    summary = {"meta": {"host": host, "suite": "toolcalls-v1", "cases": len(cases), "started": stamp,
+    _, cases = toolcalls.load_suite(suite_dir)
+    summary = {"meta": {"host": host, "suite": args.suite, "cases": len(cases), "started": stamp,
                         "max_tokens": args.max_tokens, "base_url": args.base_url or "managed",
                         "qvac_cli": "external" if args.base_url else cli_version(),
                         "models": models}, "models": {}}
@@ -51,7 +53,7 @@ def cmd_toolcalls(args):
         for alias in models:
             print(f"[toolcalls] {alias}: first request loads the model (and downloads it if needed) ...", flush=True)
             rows = toolcalls.run_suite(client, alias, server=server, out_path=out / f"{alias}.jsonl",
-                                       max_tokens=args.max_tokens, only=only)
+                                       suite_dir=suite_dir, max_tokens=args.max_tokens, only=only)
             summary["models"][alias] = toolcalls.summarize(rows)
             s = summary["models"][alias]
             print(f"[toolcalls] {alias}: {s['passed']}/{s['cases']} passed, outcomes {s['outcomes']}", flush=True)
@@ -109,6 +111,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("toolcalls", help="run the tool-call conformance suite")
+    p.add_argument("--suite", choices=["toolcalls-v1", "toolcalls-hard-v1"], default="toolcalls-v1")
     p.add_argument("--models", default="qwen3.5-0.8b,qwen3.5-2b,qwen3.5-4b,qwen3.5-9b")
     p.add_argument("--base-url", help="use an already running server instead of starting one")
     p.add_argument("--port", type=int, default=11460)
